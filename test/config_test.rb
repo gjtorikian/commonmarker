@@ -22,13 +22,27 @@ class ConfigTest < Minitest::Test
 
   def test_nil_means_the_default
     text = "# Heading\n\naaaa\nbbbb"
-    options = { render: { hardbreaks: nil, width: nil }, extension: { header_ids: nil, table: nil } }
+    options = { render: { hardbreaks: nil }, extension: { header_ids: nil, table: nil } }
 
     assert_equal(Commonmarker.to_html(text), Commonmarker.to_html(text, options: options))
   end
 
+  def test_commonmark_width_defaults_to_no_wrapping
+    text = (["word"] * 30).join(" ")
+    unwrapped = "#{text}\n"
+    wrapped = "#{(["word"] * 16).join(" ")}\n#{(["word"] * 14).join(" ")}\n"
+    doc = Commonmarker.parse(text)
+
+    assert_equal(unwrapped, Commonmarker.new.to_commonmark(text))
+    assert_equal(unwrapped, Commonmarker.new(options: { render: { width: nil } }).to_commonmark(text))
+    assert_equal(wrapped, Commonmarker.new(options: { render: { width: 80 } }).to_commonmark(text))
+    assert_equal(unwrapped, doc.to_commonmark)
+    assert_equal(unwrapped, doc.to_commonmark(options: { render: { width: nil } }))
+    assert_equal(wrapped, doc.to_commonmark(options: { render: { width: 80 } }))
+  end
+
   def test_passing_the_defaults_back_changes_nothing
-    text = "# Heading\n\nHello **world** -- how are _you_ today? I'm ~~fine~~\nand *you*?"
+    text = "# Heading\n\nHello **world** -- how are _you_ today? I'm ~~fine~~\nand *you*?\n\n```ruby\nputs 1\n```"
 
     assert_equal(
       Commonmarker.to_html(text),
