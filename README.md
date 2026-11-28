@@ -430,71 +430,71 @@ input size = 3789 bytes
 
 ruby 3.4.0dev (2024-12-25 master f450108330) +PRISM [arm64-darwin24]
 Warming up --------------------------------------
-  Markly.render_html    11.518k i/100ms
-Markly::Node#to_html    11.674k i/100ms
-Commonmarker.to_html    21.904k i/100ms
+  Markly.render_html    11.057k i/100ms
+Markly::Node#to_html    10.873k i/100ms
+Commonmarker.to_html    24.813k i/100ms
 Commonmarker.to_html (no syntax highlighting)
-                        24.241k i/100ms
-Commonmarker#to_html    23.992k i/100ms
+                        24.243k i/100ms
+Commonmarker#to_html    27.063k i/100ms
 Commonmarker::Node.to_html
-                        12.379k i/100ms
+                        14.214k i/100ms
 Kramdown::Document#to_html
-                         2.165k i/100ms
+                         3.854k i/100ms
 Calculating -------------------------------------
-  Markly.render_html    108.072k (± 2.9%) i/s    (9.25 μs/i) -    541.346k in   5.013402s
-Markly::Node#to_html    110.790k (± 2.2%) i/s    (9.03 μs/i) -    560.352k in   5.060246s
-Commonmarker.to_html    208.564k (± 2.0%) i/s    (4.79 μs/i) -      1.051M in   5.043065s
+  Markly.render_html    109.848k (± 2.8%) i/s    (9.10 μs/i) -    552.850k in   5.036926s
+Markly::Node#to_html    112.683k (± 3.0%) i/s    (8.87 μs/i) -    565.396k in   5.022126s
+Commonmarker.to_html    251.737k (± 3.6%) i/s    (3.97 μs/i) -      1.265M in   5.033668s
 Commonmarker.to_html (no syntax highlighting)
-                        232.082k (± 2.3%) i/s    (4.31 μs/i) -      1.164M in   5.016451s
-Commonmarker#to_html    242.197k (± 4.0%) i/s    (4.13 μs/i) -      1.224M in   5.060343s
+                        240.071k (± 2.3%) i/s    (4.17 μs/i) -      1.212M in   5.051940s
+Commonmarker#to_html    273.099k (± 1.1%) i/s    (3.66 μs/i) -      1.380M in   5.054553s
 Commonmarker::Node.to_html
-                        115.814k (± 5.9%) i/s    (8.63 μs/i) -    581.813k in   5.041339s
+                        142.769k (± 2.1%) i/s    (7.00 μs/i) -    724.914k in   5.079875s
 Kramdown::Document#to_html
-                         25.364k (± 1.8%) i/s   (39.43 μs/i) -    127.735k in   5.037814s
+                         37.737k (± 1.4%) i/s   (26.50 μs/i) -    188.846k in   5.005327s
 
 Comparison:
-Commonmarker#to_html:   242196.7 i/s
-Commonmarker.to_html (no syntax highlighting):   232082.5 i/s - same-ish: difference falls within error
-Commonmarker.to_html:   208563.9 i/s - 1.16x  slower
-Commonmarker::Node.to_html:   115813.7 i/s - 2.09x  slower
-Markly::Node#to_html:   110790.1 i/s - 2.19x  slower
-  Markly.render_html:   108072.0 i/s - 2.24x  slower
-Kramdown::Document#to_html:    25363.6 i/s - 9.55x  slower
+Commonmarker#to_html:   273099.4 i/s
+Commonmarker.to_html:   251736.9 i/s - 1.08x  slower
+Commonmarker.to_html (no syntax highlighting):   240070.7 i/s - 1.14x  slower
+Commonmarker::Node.to_html:   142769.5 i/s - 1.91x  slower
+Markly::Node#to_html:   112683.0 i/s - 2.42x  slower
+  Markly.render_html:   109848.3 i/s - 2.49x  slower
+Kramdown::Document#to_html:    37736.6 i/s - 7.24x  slower
 
 input size = 3051 bytes
 
 ruby 3.4.0dev (2024-12-25 master f450108330) +PRISM [arm64-darwin24]
 Warming up --------------------------------------
-  Markly.render_html     2.998k i/100ms
-Markly::Node#to_html     3.239k i/100ms
-Commonmarker.to_html   383.000 i/100ms
+  Markly.render_html     3.117k i/100ms
+Markly::Node#to_html     3.122k i/100ms
+Commonmarker.to_html     3.461k i/100ms
 Commonmarker.to_html (no syntax highlighting)
-                         2.153k i/100ms
-Commonmarker#to_html   383.000 i/100ms
+                         3.453k i/100ms
+Commonmarker#to_html     3.524k i/100ms
 Commonmarker::Node.to_html
-                       339.000 i/100ms
+                         1.865k i/100ms
 Kramdown::Document#to_html
-                       441.000 i/100ms
+                       518.000 i/100ms
 Calculating -------------------------------------
-  Markly.render_html     31.171k (± 9.6%) i/s   (32.08 μs/i) -    155.896k in   5.046734s
-Markly::Node#to_html     32.142k (± 7.5%) i/s   (31.11 μs/i) -    161.950k in   5.066521s
-Commonmarker.to_html      3.839k (± 1.4%) i/s  (260.46 μs/i) -     19.533k in   5.088637s
+  Markly.render_html     31.758k (± 4.5%) i/s   (31.49 μs/i) -    158.967k in   5.015343s
+Markly::Node#to_html     31.760k (± 4.9%) i/s   (31.49 μs/i) -    159.222k in   5.024779s
+Commonmarker.to_html     35.033k (± 0.9%) i/s   (28.54 μs/i) -    176.511k in   5.038807s
 Commonmarker.to_html (no syntax highlighting)
-                         21.034k (± 3.3%) i/s   (47.54 μs/i) -    105.497k in   5.021405s
-Commonmarker#to_html      3.712k (± 4.1%) i/s  (269.37 μs/i) -     18.767k in   5.064171s
+                         34.754k (± 1.0%) i/s   (28.77 μs/i) -    176.103k in   5.067574s
+Commonmarker#to_html     35.240k (± 1.5%) i/s   (28.38 μs/i) -    176.200k in   5.001097s
 Commonmarker::Node.to_html
-                          3.476k (± 1.4%) i/s  (287.72 μs/i) -     17.628k in   5.072915s
+                         19.716k (± 2.3%) i/s   (50.72 μs/i) -     98.845k in   5.016154s
 Kramdown::Document#to_html
-                          4.977k (± 2.0%) i/s  (200.93 μs/i) -     25.137k in   5.052836s
+                          5.314k (± 0.8%) i/s  (188.19 μs/i) -     26.936k in   5.069493s
 
 Comparison:
-Markly::Node#to_html:    32141.5 i/s
-  Markly.render_html:    31170.9 i/s - same-ish: difference falls within error
-Commonmarker.to_html (no syntax highlighting):    21033.8 i/s - 1.53x  slower
-Kramdown::Document#to_html:     4976.9 i/s - 6.46x  slower
-Commonmarker.to_html:     3839.4 i/s - 8.37x  slower
-Commonmarker#to_html:     3712.3 i/s - 8.66x  slower
-Commonmarker::Node.to_html:     3475.6 i/s - 9.25x  slower
+Commonmarker#to_html:    35240.0 i/s
+Commonmarker.to_html:    35033.0 i/s - same-ish: difference falls within error
+Commonmarker.to_html (no syntax highlighting):    34754.3 i/s - same-ish: difference falls within error
+Markly::Node#to_html:    31759.8 i/s - 1.11x  slower
+  Markly.render_html:    31757.6 i/s - 1.11x  slower
+Commonmarker::Node.to_html:    19716.0 i/s - 1.79x  slower
+Kramdown::Document#to_html:     5313.7 i/s - 6.63x  slower
 
 input size = 11064832 bytes
 
@@ -502,32 +502,32 @@ ruby 3.4.0dev (2024-12-25 master f450108330) +PRISM [arm64-darwin24]
 Warming up --------------------------------------
   Markly.render_html     2.000 i/100ms
 Markly::Node#to_html     2.000 i/100ms
-Commonmarker.to_html     1.000 i/100ms
+Commonmarker.to_html     3.000 i/100ms
 Commonmarker.to_html (no syntax highlighting)
-                         2.000 i/100ms
-Commonmarker#to_html     1.000 i/100ms
+                         3.000 i/100ms
+Commonmarker#to_html     3.000 i/100ms
 Commonmarker::Node.to_html
-                         1.000 i/100ms
+                         2.000 i/100ms
 Kramdown::Document#to_html
                          1.000 i/100ms
 Calculating -------------------------------------
-  Markly.render_html     27.745 (±10.8%) i/s   (36.04 ms/i) -    138.000 in   5.019913s
-Markly::Node#to_html     27.557 (±10.9%) i/s   (36.29 ms/i) -    138.000 in   5.054277s
-Commonmarker.to_html     13.790 (± 7.3%) i/s   (72.51 ms/i) -     69.000 in   5.015908s
+  Markly.render_html     26.830 (± 7.5%) i/s   (37.27 ms/i) -    134.000 in   5.035141s
+Markly::Node#to_html     25.772 (±11.6%) i/s   (38.80 ms/i) -    128.000 in   5.014892s
+Commonmarker.to_html     34.650 (± 2.9%) i/s   (28.86 ms/i) -    174.000 in   5.024235s
 Commonmarker.to_html (no syntax highlighting)
-                         28.994 (± 0.0%) i/s   (34.49 ms/i) -    146.000 in   5.036636s
-Commonmarker#to_html     14.612 (± 0.0%) i/s   (68.44 ms/i) -     74.000 in   5.066866s
+                         34.140 (± 2.9%) i/s   (29.29 ms/i) -    171.000 in   5.013207s
+Commonmarker#to_html     34.108 (± 2.9%) i/s   (29.32 ms/i) -    171.000 in   5.016186s
 Commonmarker::Node.to_html
-                         10.840 (± 0.0%) i/s   (92.25 ms/i) -     55.000 in   5.083457s
+                         18.842 (± 5.3%) i/s   (53.07 ms/i) -     96.000 in   5.106005s
 Kramdown::Document#to_html
-                          6.905 (± 0.0%) i/s  (144.83 ms/i) -     35.000 in   5.071293s
+                          6.290 (± 0.0%) i/s  (158.97 ms/i) -     32.000 in   5.112588s
 
 Comparison:
-Commonmarker.to_html (no syntax highlighting):       29.0 i/s
-  Markly.render_html:       27.7 i/s - same-ish: difference falls within error
-Markly::Node#to_html:       27.6 i/s - same-ish: difference falls within error
-Commonmarker#to_html:       14.6 i/s - 1.98x  slower
-Commonmarker.to_html:       13.8 i/s - 2.10x  slower
-Commonmarker::Node.to_html:       10.8 i/s - 2.67x  slower
-Kramdown::Document#to_html:        6.9 i/s - 4.20x  slower
+Commonmarker.to_html:       34.6 i/s
+Commonmarker.to_html (no syntax highlighting):       34.1 i/s - same-ish: difference falls within error
+Commonmarker#to_html:       34.1 i/s - same-ish: difference falls within error
+  Markly.render_html:       26.8 i/s - 1.29x  slower
+Markly::Node#to_html:       25.8 i/s - 1.34x  slower
+Commonmarker::Node.to_html:       18.8 i/s - 1.84x  slower
+Kramdown::Document#to_html:        6.3 i/s - 5.51x  slower
 ```

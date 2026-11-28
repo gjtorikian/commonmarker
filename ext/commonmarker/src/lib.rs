@@ -1,10 +1,12 @@
 extern crate core;
 
-use std::fmt::{self, Write};
+use std::fmt;
 use std::sync::{Arc, OnceLock};
 
+use comrak::html::{self, ChildRendering, Context};
 use comrak::parse_document;
 use comrak::plugins::syntect::SyntectAdapter;
+use comrak::Node;
 use magnus::{method, Class, Module, RString, Ruby, Value};
 use node::CommonmarkerNode;
 use plugins::syntax_highlighting::construct_syntax_highlighter_from_plugin;
@@ -29,16 +31,6 @@ pub const EMPTY_STR: &str = "";
 // Inform Ruby's GC about memory allocations.
 ruby_global_allocator!();
 
-/// A writer that writes directly to a Ruby String, avoiding intermediate Rust allocations.
-struct RStringWriter(RString);
-
-impl Write for RStringWriter {
-    fn write_str(&mut self, s: &str) -> fmt::Result {
-        self.0.cat(s);
-        Ok(())
-    }
-}
-
 /// Borrows the CommonMark text as `&str`, rejecting invalid UTF-8.
 fn commonmark_str<'a>(ruby: &Ruby, rb_commonmark: &'a RString) -> Result<&'a str, magnus::Error> {
     // SAFETY: We hold the GVL and rb_commonmark won't be modified until we return
@@ -50,6 +42,34 @@ fn commonmark_str<'a>(ruby: &Ruby, rb_commonmark: &'a RString) -> Result<&'a str
             )
         })
     }
+}
+
+/// Tracks the maximum nesting depth during rendering, replacing a separate
+/// O(N) tree traversal with depth tracking inside the formatter. If `exceeded`
+/// is set, the document is too deeply nested and the partial output is discarded.
+struct DepthState {
+    depth: usize,
+    max_depth: usize,
+    exceeded: bool,
+}
+
+/// Formatter that tracks nesting depth and delegates to comrak's default
+/// formatter. Combines the nesting check with the render, eliminating a
+/// separate tree traversal. Checks before incrementing (matching nesting::check).
+fn format_node_with_depth_check(
+    context: &mut Context<DepthState>,
+    node: Node<'_>,
+    entering: bool,
+) -> Result<ChildRendering, fmt::Error> {
+    if entering {
+        if context.user.depth > context.user.max_depth {
+            context.user.exceeded = true;
+        }
+        context.user.depth += 1;
+    } else {
+        context.user.depth -= 1;
+    }
+    html::format_node_default(context, node, entering)
 }
 
 /// Everything a `Commonmarker` instance needs to parse and render, processed
@@ -135,25 +155,34 @@ impl Commonmarker {
         let config = rb_self.config(ruby)?;
         let commonmark_str = commonmark_str(ruby, &rb_commonmark)?;
 
-        // Pre-allocate Ruby string with estimated capacity (assume HTML is typically 2x commonmark size)
-        let output = ruby.str_with_capacity(commonmark_str.len() * 2);
-        let mut writer = RStringWriter(output);
-
-        // Parse and render directly to Ruby string, avoiding intermediate Rust String allocation
         let arena = Arena::new();
         let root = parse_document(&arena, commonmark_str, &config.options.comrak);
 
-        nesting::check(ruby, root, config.options.max_nesting_depth)?;
-
-        comrak::html::format_document_with_plugins(
+        // Render and track nesting depth in one pass, eliminating a separate
+        // O(N) tree traversal for the nesting check.
+        let mut buffer = String::with_capacity(commonmark_str.len() * 2);
+        let depth_state = html::format_document_with_formatter(
             root,
             &config.options.comrak,
-            &mut writer,
+            &mut buffer,
             &config.plugins(),
+            format_node_with_depth_check,
+            DepthState {
+                depth: 0,
+                max_depth: config.options.max_nesting_depth,
+                exceeded: false,
+            },
         )
         .map_err(|e| magnus::Error::new(ruby.exception_runtime_error(), e.to_string()))?;
 
-        Ok(output)
+        if depth_state.exceeded {
+            return Err(nesting::exceeded_error(
+                ruby,
+                config.options.max_nesting_depth,
+            ));
+        }
+
+        Ok(ruby.str_new(&buffer))
     }
 
     /// `Commonmarker#commonmark_to_commonmark(text)`: parses the text and
@@ -166,23 +195,21 @@ impl Commonmarker {
         let config = rb_self.config(ruby)?;
         let commonmark_str = commonmark_str(ruby, &rb_commonmark)?;
 
-        let output = ruby.str_with_capacity(commonmark_str.len());
-        let mut writer = RStringWriter(output);
-
         let arena = Arena::new();
         let root = parse_document(&arena, commonmark_str, &config.options.comrak);
 
         nesting::check(ruby, root, config.options.max_nesting_depth)?;
 
+        let mut buffer = String::with_capacity(commonmark_str.len());
         comrak::format_commonmark_with_plugins(
             root,
             &config.options.comrak,
-            &mut writer,
+            &mut buffer,
             &config.plugins(),
         )
         .map_err(|e| magnus::Error::new(ruby.exception_runtime_error(), e.to_string()))?;
 
-        Ok(output)
+        Ok(ruby.str_new(&buffer))
     }
 
     /// `Commonmarker#commonmark_render_html(node)`.
