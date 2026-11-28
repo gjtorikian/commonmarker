@@ -2,24 +2,26 @@
 
 ## Upgrading from 2.x
 
-Commonmarker 3.0 changes what a bare `Commonmarker.to_html(text)` produces, turns `Commonmarker` into a class, tightens two option values, and finishes moving option handling into Rust. Each change is described below along with what to do about it.
+Commonmarker 3.0 changes what a bare `Commonmarker.to_html(text)` produces and turns `Commonmarker` into a class. Each change is described below along with what to do about it.
 
 ### The defaults are now comrak's
 
-2.x enabled a handful of options and the syntax highlighter by default, so `Commonmarker.to_html(text)` with no options produced GitHub-comment-style HTML. 3.0 uses comrak's own defaults instead: plain CommonMark, with no extensions and no plugins. Comrak documents these defaults as compliant with [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/). Everything in this table is now off unless you turn it on:
+Previously, Commonmarker enabled a handful of options and the syntax highlighter by default, so `Commonmarker.to_html(text)` with no options produced GitHub-comment-style HTML.
 
-| Option                                                      | 2.x default                     | 3.0 default        |
-| ----------------------------------------------------------- | ------------------------------- | ------------------ |
-| `extension: { strikethrough:, table:, autolink:, tasklist: }` | `true`                          | `false`            |
-| `extension: { shortcodes: }`                                | `true`                          | `false`            |
-| `extension: { header_ids: }`                                | `""` (on, with no prefix)       | `nil` (off)        |
-| `render: { hardbreaks: }`                                   | `true`                          | `false`            |
-| `render: { github_pre_lang: }`                              | `true`                          | `false`            |
-| `render: { escaped_char_spans: }`                           | `true`                          | `false`            |
-| `render: { width: }`                                        | `80`                            | `0` (no wrapping)  |
-| `plugins: { syntax_highlighter: }`                          | `{ theme: "base16-ocean.dark" }` | `nil` (off)        |
+3.0 uses comrak's own defaults instead: plain CommonMark, with no extensions and no plugins. Comrak documents these defaults as compliant with [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/). Everything in this table is now off unless you turn it on:
 
-The visible effects, in rough order of how often they bite:
+| Option                                                        | 2.x default                      | 3.0 default       |
+| ------------------------------------------------------------- | -------------------------------- | ----------------- |
+| `extension: { strikethrough:, table:, autolink:, tasklist: }` | `true`                           | `false`           |
+| `extension: { shortcodes: }`                                  | `true`                           | `false`           |
+| `extension: { header_ids: }`                                  | `""` (on, with no prefix)        | `nil` (off)       |
+| `render: { hardbreaks: }`                                     | `true`                           | `false`           |
+| `render: { github_pre_lang: }`                                | `true`                           | `false`           |
+| `render: { escaped_char_spans: }`                             | `true`                           | `false`           |
+| `render: { width: }`                                          | `80`                             | `0` (no wrapping) |
+| `plugins: { syntax_highlighter: }`                            | `{ theme: "base16-ocean.dark" }` | `nil` (off)       |
+
+The visible effects are:
 
 - Soft line breaks stay soft. A newline inside a paragraph no longer becomes `<br />`.
 - Headings have no `id` attribute and no anchor link.
@@ -30,13 +32,13 @@ The visible effects, in rough order of how often they bite:
 **To get the 2.x output back**, pass the old defaults explicitly. If you convert many documents, build one `Commonmarker` instance with them (see the next section) rather than passing them on every call:
 
 ```ruby
-LEGACY_OPTIONS = {
+OPTIONS = {
   render: { hardbreaks: true, github_pre_lang: true, width: 80, escaped_char_spans: true },
   extension: { strikethrough: true, table: true, autolink: true, tasklist: true, shortcodes: true, header_ids: "" },
 }.freeze
-LEGACY_PLUGINS = { syntax_highlighter: { theme: "base16-ocean.dark" } }.freeze
+PLUGINS = { syntax_highlighter: { theme: "base16-ocean.dark" } }.freeze
 
-Commonmarker.to_html(text, options: LEGACY_OPTIONS, plugins: LEGACY_PLUGINS)
+Commonmarker.to_html(text, options: OPTIONS, plugins: PLUGINS)
 ```
 
 **For GitHub Flavored Markdown**, enable what comrak's own `--gfm` flag enables:
@@ -75,7 +77,7 @@ MARKDOWN.parse(text)
 Both pick from a fixed set of names, and now take a Symbol like option keys, node types, and list types do everywhere else in the API:
 
 ```ruby
-Commonmarker.to_html(md, options: { render: { alert_style: :semantic } })  # was "semantic"
+Commonmarker.to_html(md, options: { render: { alert_style: :semantic } })   # was "semantic"
 doc.to_commonmark(options: { render: { list_style: :plus } })               # was "plus"
 ```
 
