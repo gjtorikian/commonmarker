@@ -670,7 +670,7 @@ impl CommonmarkerNode {
                 }
             }
 
-            _ => panic!("unknown node type {}", node_type),
+            _ => panic!("unknown node type {node_type}"),
         };
 
         Ok(CommonmarkerNode {

@@ -102,6 +102,6 @@ class Commonmarker
       raise TypeError, "text must be #{accepted}; got a #{text.class}!"
     end
 
-    raise TypeError, "text must be UTF-8 encoded; got #{text.encoding}!" unless text.encoding.name == "UTF-8"
+    raise TypeError, "text must be UTF-8 encoded; got #{text.encoding}!" unless text.encoding == Encoding::UTF_8
   end
 end
