@@ -81,8 +81,10 @@ class PathologicalInputsTest < Minitest::Test
       assert_operator(elapsed, :<, TIME_LIMIT_SECONDS, "#{name} took #{elapsed.round(2)}s")
 
       # The same document through the Ruby-visible tree, which copies every
-      # node in and out of comrak (see GHSA-c4fj-h48v-9fxp).
-      assert_equal(html, Commonmarker.parse(input, options: PathologicalInputs::OPTIONS).to_html)
+      # node in and out of comrak (see GHSA-c4fj-h48v-9fxp). The render call
+      # also needs the lifted limit, since max_nesting_depth now applies when
+      # rendering a node too.
+      assert_equal(html, Commonmarker.parse(input, options: PathologicalInputs::OPTIONS).to_html(options: PathologicalInputs::OPTIONS))
     end
   end
 end
