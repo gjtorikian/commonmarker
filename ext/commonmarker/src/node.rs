@@ -670,7 +670,12 @@ impl CommonmarkerNode {
                 }
             }
 
-            _ => panic!("unknown node type {node_type}"),
+            _ => {
+                return Err(magnus::Error::new(
+                    ruby.exception_arg_error(),
+                    format!("unknown node type {node_type}"),
+                ));
+            }
         };
 
         Ok(CommonmarkerNode {
