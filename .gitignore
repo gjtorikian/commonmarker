@@ -52,6 +52,3 @@ actual.txt
 test.txt
 benchmark/progit
 benchmark/large.md
-
-*.orig
-benchmark/progit
