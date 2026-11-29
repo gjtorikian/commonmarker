@@ -58,10 +58,20 @@ class MaxNestingDepthTest < Minitest::Test
     assert_equal("parse option `:max_nesting_depth` must be a non-negative Integer; got -1", err.message)
   end
 
-  def test_rendering_an_existing_tree_is_not_limited
-    node = Commonmarker.parse(DEEPER)
+  def test_rendering_an_existing_tree_is_limited_by_render_options
+    node = Commonmarker.parse(DEEPER) # depth 4
 
-    assert_includes(node.to_html(options: { parse: { max_nesting_depth: 1 } }), "<p>x</p>")
-    assert_equal("> > x\n", node.to_commonmark(options: { parse: { max_nesting_depth: 1 } }))
+    # The render call's max_nesting_depth applies when rendering a node, so a
+    # limit below the tree's depth rejects it...
+    assert_raises(Commonmarker::NestingDepthExceededError) do
+      node.to_html(options: { parse: { max_nesting_depth: 1 } })
+    end
+    assert_raises(Commonmarker::NestingDepthExceededError) do
+      node.to_commonmark(options: { parse: { max_nesting_depth: 1 } })
+    end
+
+    # ...while the default limit still renders it.
+    assert_includes(node.to_html, "<p>x</p>")
+    assert_equal("> > x\n", node.to_commonmark)
   end
 end

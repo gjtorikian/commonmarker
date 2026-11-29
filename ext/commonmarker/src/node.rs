@@ -1438,6 +1438,8 @@ impl CommonmarkerNode {
         let arena: Arena<ComrakAstNode> = Arena::new();
         let comrak_root_node = self.to_comrak_node(&arena);
 
+        crate::nesting::check(ruby, comrak_root_node, options.max_nesting_depth)?;
+
         let mut output = String::new();
         comrak::format_html_with_plugins(comrak_root_node, &options.comrak, &mut output, plugins)
             .map_err(|e| {
@@ -1459,6 +1461,8 @@ impl CommonmarkerNode {
     ) -> Result<String, magnus::Error> {
         let arena: Arena<ComrakAstNode> = Arena::new();
         let comrak_root_node = self.to_comrak_node(&arena);
+
+        crate::nesting::check(ruby, comrak_root_node, options.max_nesting_depth)?;
 
         let mut output = String::new();
         comrak::format_commonmark_with_plugins(
