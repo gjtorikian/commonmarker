@@ -92,7 +92,7 @@ class MaliciousnessTest < Minitest::Test
 
     html, commonmark, direct_html, walked = Thread.new do # rubocop:disable ThreadSafety/NewThread
       node = Commonmarker.parse(DEEPLY_NESTED, options: options)
-      [node.to_html, node.to_commonmark, Commonmarker.to_html(DEEPLY_NESTED, options: options), node.walk.count]
+      [node.to_html(options: options), node.to_commonmark(options: options), Commonmarker.to_html(DEEPLY_NESTED, options: options), node.walk.count]
     end.value
 
     assert_equal(depth, html.scan("<blockquote>").count)
