@@ -141,4 +141,23 @@ class MaliciousnessTest < Minitest::Test
 
     assert(collected, "no tree was ever garbage collected, so teardown was not exercised")
   end
+
+  # A non-Symbol option key used to make `RHash::foreach` return `Err`, which
+  # `.unwrap()` turned into a panic that magnus surfaced as an unrescuable
+  # Ruby `fatal` -- `rescue Exception` cannot catch it, so a trivial caller typo
+  # killed the whole process. It now surfaces as a rescuable `TypeError`.
+  def test_non_symbol_option_key_raises_a_rescuable_error
+    survived = []
+    [
+      { parse: { "smart" => true } },
+      { render: { "unsafe" => true } },
+      { extension: { "table" => true } },
+    ].each do |options|
+      err = assert_raises(TypeError) { Commonmarker.to_html("hi", options: options) }
+      assert_match(/no implicit conversion of String into Symbol/, err.message)
+      survived << options
+    end
+
+    assert_equal(3, survived.size, "rescue should have caught the error for every category")
+  end
 end
