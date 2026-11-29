@@ -2,10 +2,14 @@
 
 ### ⚠ BREAKING CHANGES
 
-* Use comrak's defaults for options and plugins (#501)
-* Require Symbols for alert_style and list_style (#500)
-* Add Commonmarker.new and cache syntax highlighters (#499)
-* move all options management to Rust-side (#420)
+> **Upgrading from 2.x:** Read the [Commonmarker 3.0 upgrade guide](https://github.com/gjtorikian/commonmarker/blob/v3.0.0/UPGRADING.md) for the complete defaults table and a copy-paste configuration that restores 2.x output.
+
+* **Default rendering is now plain CommonMark.** GFM extensions, heading IDs, hard line breaks, 80-column CommonMark wrapping, emoji shortcodes, and syntax highlighting are no longer enabled by default. Enable syntax highlighting with `plugins: { syntax_highlighter: {} }`. ([#501](https://github.com/gjtorikian/commonmarker/pull/501))
+* **`Commonmarker` is now a class.** `Commonmarker.to_html`, `Commonmarker.parse`, and `Commonmarker::Node#to_html` continue to work. Replace `module Commonmarker` with `class Commonmarker`; `include Commonmarker` and `extend Commonmarker` are no longer supported. ([#499](https://github.com/gjtorikian/commonmarker/pull/499))
+* **`alert_style` and `list_style` require Symbols.** Use `:specific` or `:semantic`, and `:dash`, `:plus`, or `:star`. ([#500](https://github.com/gjtorikian/commonmarker/pull/500))
+* **Ruby configuration internals were removed.** `Commonmarker::Config.process_options`, `Commonmarker::Config.process_plugins`, `Commonmarker::Utils`, `Commonmarker::Constants`, and `Commonmarker::Config::OPTIONS[:format]` are gone. ([#420](https://github.com/gjtorikian/commonmarker/pull/420))
+* **Rendered output may differ in edge cases** because Commonmarker now uses comrak 1.2. Applications with HTML snapshots should review [comrak's changelog](https://github.com/kivikakk/comrak/blob/main/CHANGELOG.md). Building Commonmarker from source now requires Rust 1.89 or newer. ([#495](https://github.com/gjtorikian/commonmarker/pull/495))
+* Syntax highlighters are cached by theme and path for the life of the process. Restart the process after changing custom theme files. ([#499](https://github.com/gjtorikian/commonmarker/pull/499))
 
 ### Features
 
