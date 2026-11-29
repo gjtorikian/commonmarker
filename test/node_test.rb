@@ -230,7 +230,7 @@ class NodeTest < Minitest::Test
     end
 
     def test_can_prevent_a_malicious_list_type
-      @list_node.list_type = :oopsies
+      assert_raises(ArgumentError) { @list_node.list_type = :oopsies }
 
       assert_equal(:bullet, @list_node.list_type)
     end
@@ -364,7 +364,7 @@ class NodeTest < Minitest::Test
     def test_can_prevent_a_malicious_alert_type
       node = Commonmarker::Node.new(:alert, type: :note)
 
-      node.alert_type = :oopsies
+      assert_raises(ArgumentError) { node.alert_type = :oopsies }
 
       assert_equal(:note, node.alert_type)
     end
