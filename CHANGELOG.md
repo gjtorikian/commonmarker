@@ -1,3 +1,42 @@
+## [3.0.0](https://github.com/gjtorikian/commonmarker/compare/v2.10.1...v3.0.0) (2026-11-29)
+
+### ⚠ BREAKING CHANGES
+
+* Use comrak's defaults for options and plugins (#501)
+* Require Symbols for alert_style and list_style (#500)
+* Add Commonmarker.new and cache syntax highlighters (#499)
+* move all options management to Rust-side (#420)
+
+### Features
+
+* Use comrak's defaults for options and plugins ([#501](https://github.com/gjtorikian/commonmarker/pull/501))
+* Require Symbols for alert_style and list_style ([#500](https://github.com/gjtorikian/commonmarker/pull/500))
+* Add Commonmarker.new and cache syntax highlighters ([#499](https://github.com/gjtorikian/commonmarker/pull/499))
+* Support comrak's attribute blocks ([#498](https://github.com/gjtorikian/commonmarker/pull/498))
+* Add the comrak 1.x node types to Node ([#497](https://github.com/gjtorikian/commonmarker/pull/497))
+* move all options management to Rust-side ([#420](https://github.com/gjtorikian/commonmarker/pull/420))
+* Upgrade to comrak 1.2.0 ([#495](https://github.com/gjtorikian/commonmarker/pull/495))
+
+### Bug Fixes
+
+* raise rescuable error for malformed option keys instead of panicking ([#505](https://github.com/gjtorikian/commonmarker/pull/505))
+* raise ArgumentError for unknown Node type instead of panicking ([#506](https://github.com/gjtorikian/commonmarker/pull/506))
+* enforce max_nesting_depth when rendering a Node ([#507](https://github.com/gjtorikian/commonmarker/pull/507))
+* raise ArgumentError for invalid list_type= and alert_type= values ([#508](https://github.com/gjtorikian/commonmarker/pull/508))
+* prevent stack overflow in Node#inspect on deeply nested trees ([#503](https://github.com/gjtorikian/commonmarker/pull/503))
+
+### Performance Improvements
+
+* Reduce small-file rendering overhead ([#502](https://github.com/gjtorikian/commonmarker/pull/502))
+
+### Miscellaneous Chores
+
+* remove the dead Commonmarker::Renderer class ([#509](https://github.com/gjtorikian/commonmarker/pull/509))
+* dedup option validation with an opt! macro ([#510](https://github.com/gjtorikian/commonmarker/pull/510))
+* remove duplicate .gitignore entries ([#511](https://github.com/gjtorikian/commonmarker/pull/511))
+* Bump magnus from 0.9.3 to 0.9.4 ([#493](https://github.com/gjtorikian/commonmarker/pull/493))
+
+
 ## [2.10.1](https://github.com/gjtorikian/commonmarker/compare/v2.10.0...v2.10.1) (2026-10-16)
 
 ### Breaking Changes
