@@ -11,6 +11,11 @@ class NodeTest < Minitest::Test
     assert_equal(:document, @document.type)
   end
 
+  def test_new_with_an_unknown_type_raises_a_rescuable_error
+    err = assert_raises(ArgumentError) { Commonmarker::Node.new(:bogus_type) }
+    assert_match(/unknown node type/, err.message)
+  end
+
   def test_knows_first_child
     assert_equal(:paragraph, @document.first_child.type)
   end
