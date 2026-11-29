@@ -37,18 +37,22 @@ class Commonmarker
             printer.pp(value)
           end
 
+          # Show each child's type rather than recursively pretty-printing
+          # the full subtree. See GHSA-c4fj-h48v-9fxp: the tree walk, copy, and
+          # teardown were all made iterative so deeply nested input cannot
+          # overflow the native stack, but `printer.pp` on an array of Node
+          # objects re-enters `pretty_print` once per nesting level and still
+          # could. Collecting types keeps the output shallow and safe.
           if first_child
             printer.breakable
-            printer.group(PP_INDENT_SIZE) do
-              children = []
-              node = first_child
-              while node
-                children << node
-                node = node.next_sibling
-              end
-              printer.text("children=")
-              printer.pp(children)
+            children = []
+            node = first_child
+            while node
+              children << node.type
+              node = node.next_sibling
             end
+            printer.text("children=")
+            printer.pp(children)
           end
         end
       end

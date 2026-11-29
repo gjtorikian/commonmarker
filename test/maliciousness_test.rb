@@ -102,6 +102,22 @@ class MaliciousnessTest < Minitest::Test
     assert_equal(depth + 3, walked) # document, the blockquotes, paragraph, text
   end
 
+  # `inspect`/`pretty_print` used to recurse once per nesting level through
+  # `PP.pp` -> `pretty_print` -> `printer.pp(children)`, so inspecting a tree
+  # nested past Ruby's stack limit overflowed and took the process down. This
+  # is reachable from untrusted input at the default `max_nesting_depth` of
+  # 1000, so run it in a thread (smaller native stack) at that depth.
+  def test_inspecting_a_deeply_nested_node_does_not_overflow_the_native_stack
+    nested = Commonmarker.parse("#{"> " * 998}x")
+
+    inspected = Thread.new do # rubocop:disable ThreadSafety/NewThread
+      nested.inspect
+    end.value
+
+    assert_includes(inspected, "#<Commonmarker::Node(document)")
+    assert_includes(inspected, "children=")
+  end
+
   # Freeing the Ruby-visible tree used to recurse once per nesting level as
   # well, but only for trees whose nested node is not a first child, such as
   # nested emphasis. See note above re: ThreadSafety and native stack limits.
