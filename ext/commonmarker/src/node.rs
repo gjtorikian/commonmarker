@@ -1056,7 +1056,12 @@ impl CommonmarkerNode {
                 match new_type.to_string().as_str() {
                     "bullet" => list.list_type = comrak::nodes::ListType::Bullet,
                     "ordered" => list.list_type = comrak::nodes::ListType::Ordered,
-                    _ => return Ok(false),
+                    _ => {
+                        return Err(magnus::Error::new(
+                            ruby.exception_arg_error(),
+                            "list type must be `bullet` or `ordered`",
+                        ));
+                    }
                 }
                 Ok(true)
             }
@@ -1326,7 +1331,12 @@ impl CommonmarkerNode {
                     "important" => alert.alert_type = AlertType::Important,
                     "warning" => alert.alert_type = AlertType::Warning,
                     "caution" => alert.alert_type = AlertType::Caution,
-                    _ => return Ok(false),
+                    _ => {
+                        return Err(magnus::Error::new(
+                            ruby.exception_arg_error(),
+                            "alert type must be `note`, `tip`, `important`, `warning`, or `caution`",
+                        ));
+                    }
                 }
                 Ok(true)
             }
