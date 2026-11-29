@@ -88,6 +88,21 @@ const EXTENSION_FENCED_CODE_ATTRIBUTES: &str = "fenced_code_attributes";
 const EXTENSION_INLINE_CODE_ATTRIBUTES: &str = "inline_code_attributes";
 const EXTENSION_LINK_ATTRIBUTES: &str = "link_attributes";
 
+/// Applies a validated option: on `Ok` sets the field, on `Err` records the
+/// error in `error` and stops iteration. Expands inside an `RHash::foreach`
+/// closure; pass the closure's `error` local as the first argument.
+macro_rules! opt {
+    ($error:expr, $field:expr, $result:expr) => {
+        match $result {
+            Ok(v) => $field = v,
+            Err(e) => {
+                *$error = Some(e);
+                return Ok(ForEach::Stop);
+            }
+        }
+    };
+}
+
 /// Validates a boolean option value.
 /// Returns the value if valid (true or false), default_for_nil if nil, Err if invalid type.
 fn validate_bool(
@@ -362,142 +377,104 @@ fn iterate_parse_options_with_validation(
 
     options_hash.foreach(|key: Symbol, value: Value| {
         match key.name()?.as_ref() {
-            PARSE_SMART => match validate_bool(ruby, value, PARSE_SMART, "parse", defaults.smart) {
-                Ok(v) => comrak_options.smart = v,
-                Err(e) => {
-                    error = Some(e);
-                    return Ok(ForEach::Stop);
-                }
-            },
-            PARSE_DEFAULT_INFO_STRING => {
-                match validate_optional_string(ruby, value, PARSE_DEFAULT_INFO_STRING, "parse") {
-                    Ok(v) => comrak_options.default_info_string = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_RELAXED_TASKLIST_MATCHING => {
-                match validate_bool(
+            PARSE_SMART => opt!(
+                &mut error,
+                comrak_options.smart,
+                validate_bool(ruby, value, PARSE_SMART, "parse", defaults.smart)
+            ),
+            PARSE_DEFAULT_INFO_STRING => opt!(
+                &mut error,
+                comrak_options.default_info_string,
+                validate_optional_string(ruby, value, PARSE_DEFAULT_INFO_STRING, "parse")
+            ),
+            PARSE_RELAXED_TASKLIST_MATCHING => opt!(
+                &mut error,
+                comrak_options.relaxed_tasklist_matching,
+                validate_bool(
                     ruby,
                     value,
                     PARSE_RELAXED_TASKLIST_MATCHING,
                     "parse",
                     defaults.relaxed_tasklist_matching,
-                ) {
-                    Ok(v) => comrak_options.relaxed_tasklist_matching = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_IGNORE_SETEXT => {
-                match validate_bool(
+                )
+            ),
+            PARSE_IGNORE_SETEXT => opt!(
+                &mut error,
+                comrak_options.ignore_setext,
+                validate_bool(
                     ruby,
                     value,
                     PARSE_IGNORE_SETEXT,
                     "parse",
                     defaults.ignore_setext,
-                ) {
-                    Ok(v) => comrak_options.ignore_setext = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_RELAXED_AUTOLINKS => {
-                match validate_bool(
+                )
+            ),
+            PARSE_RELAXED_AUTOLINKS => opt!(
+                &mut error,
+                comrak_options.relaxed_autolinks,
+                validate_bool(
                     ruby,
                     value,
                     PARSE_RELAXED_AUTOLINKS,
                     "parse",
                     defaults.relaxed_autolinks,
-                ) {
-                    Ok(v) => comrak_options.relaxed_autolinks = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_LEAVE_FOOTNOTE_DEFINITIONS => {
-                match validate_bool(
+                )
+            ),
+            PARSE_LEAVE_FOOTNOTE_DEFINITIONS => opt!(
+                &mut error,
+                comrak_options.leave_footnote_definitions,
+                validate_bool(
                     ruby,
                     value,
                     PARSE_LEAVE_FOOTNOTE_DEFINITIONS,
                     "parse",
                     defaults.leave_footnote_definitions,
-                ) {
-                    Ok(v) => comrak_options.leave_footnote_definitions = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_SOURCEPOS_CHARS => {
-                match validate_bool(
+                )
+            ),
+            PARSE_SOURCEPOS_CHARS => opt!(
+                &mut error,
+                comrak_options.sourcepos_chars,
+                validate_bool(
                     ruby,
                     value,
                     PARSE_SOURCEPOS_CHARS,
                     "parse",
                     defaults.sourcepos_chars,
-                ) {
-                    Ok(v) => comrak_options.sourcepos_chars = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_MAX_NESTING_DEPTH => {
-                match validate_usize(
+                )
+            ),
+            PARSE_MAX_NESTING_DEPTH => opt!(
+                &mut error,
+                *max_nesting_depth,
+                validate_usize(
                     ruby,
                     value,
                     PARSE_MAX_NESTING_DEPTH,
                     "parse",
                     DEFAULT_MAX_NESTING_DEPTH,
-                ) {
-                    Ok(v) => *max_nesting_depth = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_TASKLIST_IN_TABLE => {
-                match validate_bool(
+                )
+            ),
+            PARSE_TASKLIST_IN_TABLE => opt!(
+                &mut error,
+                comrak_options.tasklist_in_table,
+                validate_bool(
                     ruby,
                     value,
                     PARSE_TASKLIST_IN_TABLE,
                     "parse",
                     defaults.tasklist_in_table,
-                ) {
-                    Ok(v) => comrak_options.tasklist_in_table = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            PARSE_ESCAPED_CHAR_SPANS => {
-                match validate_bool(
+                )
+            ),
+            PARSE_ESCAPED_CHAR_SPANS => opt!(
+                &mut error,
+                comrak_options.escaped_char_spans,
+                validate_bool(
                     ruby,
                     value,
                     PARSE_ESCAPED_CHAR_SPANS,
                     "parse",
                     defaults.escaped_char_spans,
-                ) {
-                    Ok(v) => comrak_options.escaped_char_spans = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
+                )
+            ),
             _ => {}
         }
         Ok(ForEach::Continue)
@@ -519,177 +496,125 @@ fn iterate_render_options_with_validation(
 
     options_hash.foreach(|key: Symbol, value: Value| {
         match key.name()?.as_ref() {
-            RENDER_HARDBREAKS => {
-                match validate_bool(
+            RENDER_HARDBREAKS => opt!(
+                &mut error,
+                comrak_options.hardbreaks,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_HARDBREAKS,
                     "render",
                     defaults.hardbreaks,
-                ) {
-                    Ok(v) => comrak_options.hardbreaks = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_GITHUB_PRE_LANG => {
-                match validate_bool(
+                )
+            ),
+            RENDER_GITHUB_PRE_LANG => opt!(
+                &mut error,
+                comrak_options.github_pre_lang,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_GITHUB_PRE_LANG,
                     "render",
                     defaults.github_pre_lang,
-                ) {
-                    Ok(v) => comrak_options.github_pre_lang = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_FULL_INFO_STRING => {
-                match validate_bool(
+                )
+            ),
+            RENDER_FULL_INFO_STRING => opt!(
+                &mut error,
+                comrak_options.full_info_string,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_FULL_INFO_STRING,
                     "render",
                     defaults.full_info_string,
-                ) {
-                    Ok(v) => comrak_options.full_info_string = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_WIDTH => {
-                match validate_usize(ruby, value, RENDER_WIDTH, "render", defaults.width) {
-                    Ok(v) => comrak_options.width = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_UNSAFE => {
-                match validate_bool(ruby, value, RENDER_UNSAFE, "render", defaults.r#unsafe) {
-                    Ok(v) => comrak_options.r#unsafe = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_ESCAPE => {
-                match validate_bool(ruby, value, RENDER_ESCAPE, "render", defaults.escape) {
-                    Ok(v) => comrak_options.escape = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_SOURCEPOS => {
-                match validate_bool(ruby, value, RENDER_SOURCEPOS, "render", defaults.sourcepos) {
-                    Ok(v) => comrak_options.sourcepos = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_ESCAPED_CHAR_SPANS => {
-                match validate_bool(
+                )
+            ),
+            RENDER_WIDTH => opt!(
+                &mut error,
+                comrak_options.width,
+                validate_usize(ruby, value, RENDER_WIDTH, "render", defaults.width)
+            ),
+            RENDER_UNSAFE => opt!(
+                &mut error,
+                comrak_options.r#unsafe,
+                validate_bool(ruby, value, RENDER_UNSAFE, "render", defaults.r#unsafe)
+            ),
+            RENDER_ESCAPE => opt!(
+                &mut error,
+                comrak_options.escape,
+                validate_bool(ruby, value, RENDER_ESCAPE, "render", defaults.escape)
+            ),
+            RENDER_SOURCEPOS => opt!(
+                &mut error,
+                comrak_options.sourcepos,
+                validate_bool(ruby, value, RENDER_SOURCEPOS, "render", defaults.sourcepos)
+            ),
+            RENDER_ESCAPED_CHAR_SPANS => opt!(
+                &mut error,
+                comrak_options.escaped_char_spans,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_ESCAPED_CHAR_SPANS,
                     "render",
                     defaults.escaped_char_spans,
-                ) {
-                    Ok(v) => comrak_options.escaped_char_spans = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_IGNORE_EMPTY_LINKS => {
-                match validate_bool(
+                )
+            ),
+            RENDER_IGNORE_EMPTY_LINKS => opt!(
+                &mut error,
+                comrak_options.ignore_empty_links,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_IGNORE_EMPTY_LINKS,
                     "render",
                     defaults.ignore_empty_links,
-                ) {
-                    Ok(v) => comrak_options.ignore_empty_links = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_GFM_QUIRKS => {
-                match validate_bool(
+                )
+            ),
+            RENDER_GFM_QUIRKS => opt!(
+                &mut error,
+                comrak_options.gfm_quirks,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_GFM_QUIRKS,
                     "render",
                     defaults.gfm_quirks,
-                ) {
-                    Ok(v) => comrak_options.gfm_quirks = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_PREFER_FENCED => {
-                match validate_bool(
+                )
+            ),
+            RENDER_PREFER_FENCED => opt!(
+                &mut error,
+                comrak_options.prefer_fenced,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_PREFER_FENCED,
                     "render",
                     defaults.prefer_fenced,
-                ) {
-                    Ok(v) => comrak_options.prefer_fenced = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_TASKLIST_CLASSES => {
-                match validate_bool(
+                )
+            ),
+            RENDER_TASKLIST_CLASSES => opt!(
+                &mut error,
+                comrak_options.tasklist_classes,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_TASKLIST_CLASSES,
                     "render",
                     defaults.tasklist_classes,
-                ) {
-                    Ok(v) => comrak_options.tasklist_classes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_COMPACT_HTML => {
-                match validate_bool(
+                )
+            ),
+            RENDER_COMPACT_HTML => opt!(
+                &mut error,
+                comrak_options.compact_html,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_COMPACT_HTML,
                     "render",
                     defaults.compact_html,
-                ) {
-                    Ok(v) => comrak_options.compact_html = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
+                )
+            ),
             RENDER_ALERT_STYLE => {
                 match validate_enum(ruby, value, RENDER_ALERT_STYLE, "render", ALERT_STYLES) {
                     Ok(v) => {
@@ -721,60 +646,44 @@ fn iterate_render_options_with_validation(
                     }
                 }
             }
-            RENDER_FIGURE_WITH_CAPTION => {
-                match validate_bool(
+            RENDER_FIGURE_WITH_CAPTION => opt!(
+                &mut error,
+                comrak_options.figure_with_caption,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_FIGURE_WITH_CAPTION,
                     "render",
                     defaults.figure_with_caption,
-                ) {
-                    Ok(v) => comrak_options.figure_with_caption = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_OL_WIDTH => {
-                match validate_usize(ruby, value, RENDER_OL_WIDTH, "render", defaults.ol_width) {
-                    Ok(v) => comrak_options.ol_width = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_EXPERIMENTAL_MINIMIZE_COMMONMARK => {
-                match validate_bool(
+                )
+            ),
+            RENDER_OL_WIDTH => opt!(
+                &mut error,
+                comrak_options.ol_width,
+                validate_usize(ruby, value, RENDER_OL_WIDTH, "render", defaults.ol_width)
+            ),
+            RENDER_EXPERIMENTAL_MINIMIZE_COMMONMARK => opt!(
+                &mut error,
+                comrak_options.experimental_minimize_commonmark,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_EXPERIMENTAL_MINIMIZE_COMMONMARK,
                     "render",
                     defaults.experimental_minimize_commonmark,
-                ) {
-                    Ok(v) => comrak_options.experimental_minimize_commonmark = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            RENDER_ATTRIBUTES => {
-                match validate_bool(
+                )
+            ),
+            RENDER_ATTRIBUTES => opt!(
+                &mut error,
+                comrak_options.attributes,
+                validate_bool(
                     ruby,
                     value,
                     RENDER_ATTRIBUTES,
                     "render",
                     defaults.attributes,
-                ) {
-                    Ok(v) => comrak_options.attributes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
+                )
+            ),
             _ => {}
         }
         Ok(ForEach::Continue)
@@ -796,536 +705,388 @@ fn iterate_extension_options_with_validation(
 
     options_hash.foreach(|key: Symbol, value: Value| {
         match key.name()?.as_ref() {
-            EXTENSION_STRIKETHROUGH => {
-                match validate_bool(
+            EXTENSION_STRIKETHROUGH => opt!(
+                &mut error,
+                comrak_options.strikethrough,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_STRIKETHROUGH,
                     "extension",
                     defaults.strikethrough,
-                ) {
-                    Ok(v) => comrak_options.strikethrough = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_TABLE => {
-                match validate_bool(ruby, value, EXTENSION_TABLE, "extension", defaults.table) {
-                    Ok(v) => comrak_options.table = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_AUTOLINK => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_TABLE => opt!(
+                &mut error,
+                comrak_options.table,
+                validate_bool(ruby, value, EXTENSION_TABLE, "extension", defaults.table)
+            ),
+            EXTENSION_AUTOLINK => opt!(
+                &mut error,
+                comrak_options.autolink,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_AUTOLINK,
                     "extension",
                     defaults.autolink,
-                ) {
-                    Ok(v) => comrak_options.autolink = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_TASKLIST => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_TASKLIST => opt!(
+                &mut error,
+                comrak_options.tasklist,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_TASKLIST,
                     "extension",
                     defaults.tasklist,
-                ) {
-                    Ok(v) => comrak_options.tasklist = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_SUPERSCRIPT => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_SUPERSCRIPT => opt!(
+                &mut error,
+                comrak_options.superscript,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_SUPERSCRIPT,
                     "extension",
                     defaults.superscript,
-                ) {
-                    Ok(v) => comrak_options.superscript = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_HEADER_IDS => {
-                match validate_optional_string(ruby, value, EXTENSION_HEADER_IDS, "extension") {
-                    Ok(v) => comrak_options.header_id_prefix = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_HEADER_ID_PREFIX_IN_HREF => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_HEADER_IDS => opt!(
+                &mut error,
+                comrak_options.header_id_prefix,
+                validate_optional_string(ruby, value, EXTENSION_HEADER_IDS, "extension")
+            ),
+            EXTENSION_HEADER_ID_PREFIX_IN_HREF => opt!(
+                &mut error,
+                comrak_options.header_id_prefix_in_href,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_HEADER_ID_PREFIX_IN_HREF,
                     "extension",
                     defaults.header_id_prefix_in_href,
-                ) {
-                    Ok(v) => comrak_options.header_id_prefix_in_href = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_FOOTNOTES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_FOOTNOTES => opt!(
+                &mut error,
+                comrak_options.footnotes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_FOOTNOTES,
                     "extension",
                     defaults.footnotes,
-                ) {
-                    Ok(v) => comrak_options.footnotes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_INLINE_FOOTNOTES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_INLINE_FOOTNOTES => opt!(
+                &mut error,
+                comrak_options.inline_footnotes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_INLINE_FOOTNOTES,
                     "extension",
                     defaults.inline_footnotes,
-                ) {
-                    Ok(v) => comrak_options.inline_footnotes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_DESCRIPTION_LISTS => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_DESCRIPTION_LISTS => opt!(
+                &mut error,
+                comrak_options.description_lists,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_DESCRIPTION_LISTS,
                     "extension",
                     defaults.description_lists,
-                ) {
-                    Ok(v) => comrak_options.description_lists = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_FRONT_MATTER_DELIMITER => {
-                match validate_optional_string(
+                )
+            ),
+            EXTENSION_FRONT_MATTER_DELIMITER => opt!(
+                &mut error,
+                comrak_options.front_matter_delimiter,
+                validate_optional_string(
                     ruby,
                     value,
                     EXTENSION_FRONT_MATTER_DELIMITER,
                     "extension",
-                ) {
-                    Ok(v) => comrak_options.front_matter_delimiter = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_MULTILINE_BLOCK_QUOTES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_MULTILINE_BLOCK_QUOTES => opt!(
+                &mut error,
+                comrak_options.multiline_block_quotes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_MULTILINE_BLOCK_QUOTES,
                     "extension",
                     defaults.multiline_block_quotes,
-                ) {
-                    Ok(v) => comrak_options.multiline_block_quotes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_MATH_DOLLARS => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_MATH_DOLLARS => opt!(
+                &mut error,
+                comrak_options.math_dollars,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_MATH_DOLLARS,
                     "extension",
                     defaults.math_dollars,
-                ) {
-                    Ok(v) => comrak_options.math_dollars = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_MATH_CODE => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_MATH_CODE => opt!(
+                &mut error,
+                comrak_options.math_code,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_MATH_CODE,
                     "extension",
                     defaults.math_code,
-                ) {
-                    Ok(v) => comrak_options.math_code = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_MATH_LATEX => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_MATH_LATEX => opt!(
+                &mut error,
+                comrak_options.math_latex,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_MATH_LATEX,
                     "extension",
                     defaults.math_latex,
-                ) {
-                    Ok(v) => comrak_options.math_latex = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_SHORTCODES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_SHORTCODES => opt!(
+                &mut error,
+                comrak_options.shortcodes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_SHORTCODES,
                     "extension",
                     defaults.shortcodes,
-                ) {
-                    Ok(v) => comrak_options.shortcodes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_WIKILINKS_TITLE_AFTER_PIPE => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_WIKILINKS_TITLE_AFTER_PIPE => opt!(
+                &mut error,
+                comrak_options.wikilinks_title_after_pipe,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_WIKILINKS_TITLE_AFTER_PIPE,
                     "extension",
                     defaults.wikilinks_title_after_pipe,
-                ) {
-                    Ok(v) => comrak_options.wikilinks_title_after_pipe = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_WIKILINKS_TITLE_BEFORE_PIPE => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_WIKILINKS_TITLE_BEFORE_PIPE => opt!(
+                &mut error,
+                comrak_options.wikilinks_title_before_pipe,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_WIKILINKS_TITLE_BEFORE_PIPE,
                     "extension",
                     defaults.wikilinks_title_before_pipe,
-                ) {
-                    Ok(v) => comrak_options.wikilinks_title_before_pipe = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_UNDERLINE => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_UNDERLINE => opt!(
+                &mut error,
+                comrak_options.underline,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_UNDERLINE,
                     "extension",
                     defaults.underline,
-                ) {
-                    Ok(v) => comrak_options.underline = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_SPOILER => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_SPOILER => opt!(
+                &mut error,
+                comrak_options.spoiler,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_SPOILER,
                     "extension",
                     defaults.spoiler,
-                ) {
-                    Ok(v) => comrak_options.spoiler = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_GREENTEXT => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_GREENTEXT => opt!(
+                &mut error,
+                comrak_options.greentext,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_GREENTEXT,
                     "extension",
                     defaults.greentext,
-                ) {
-                    Ok(v) => comrak_options.greentext = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_SUBSCRIPT => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_SUBSCRIPT => opt!(
+                &mut error,
+                comrak_options.subscript,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_SUBSCRIPT,
                     "extension",
                     defaults.subscript,
-                ) {
-                    Ok(v) => comrak_options.subscript = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_SUBTEXT => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_SUBTEXT => opt!(
+                &mut error,
+                comrak_options.subtext,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_SUBTEXT,
                     "extension",
                     defaults.subtext,
-                ) {
-                    Ok(v) => comrak_options.subtext = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_ALERTS => {
-                match validate_bool(ruby, value, EXTENSION_ALERTS, "extension", defaults.alerts) {
-                    Ok(v) => comrak_options.alerts = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_CJK_FRIENDLY_EMPHASIS => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_ALERTS => opt!(
+                &mut error,
+                comrak_options.alerts,
+                validate_bool(ruby, value, EXTENSION_ALERTS, "extension", defaults.alerts)
+            ),
+            EXTENSION_CJK_FRIENDLY_EMPHASIS => opt!(
+                &mut error,
+                comrak_options.cjk_friendly_emphasis,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_CJK_FRIENDLY_EMPHASIS,
                     "extension",
                     defaults.cjk_friendly_emphasis,
-                ) {
-                    Ok(v) => comrak_options.cjk_friendly_emphasis = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_HIGHLIGHT => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_HIGHLIGHT => opt!(
+                &mut error,
+                comrak_options.highlight,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_HIGHLIGHT,
                     "extension",
                     defaults.highlight,
-                ) {
-                    Ok(v) => comrak_options.highlight = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_INSERT => {
-                match validate_bool(ruby, value, EXTENSION_INSERT, "extension", defaults.insert) {
-                    Ok(v) => comrak_options.insert = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_BLOCK_DIRECTIVE => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_INSERT => opt!(
+                &mut error,
+                comrak_options.insert,
+                validate_bool(ruby, value, EXTENSION_INSERT, "extension", defaults.insert)
+            ),
+            EXTENSION_BLOCK_DIRECTIVE => opt!(
+                &mut error,
+                comrak_options.block_directive,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_BLOCK_DIRECTIVE,
                     "extension",
                     defaults.block_directive,
-                ) {
-                    Ok(v) => comrak_options.block_directive = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_MATH_DOLLARS_BLOCK => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_MATH_DOLLARS_BLOCK => opt!(
+                &mut error,
+                comrak_options.math_dollars_block,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_MATH_DOLLARS_BLOCK,
                     "extension",
                     defaults.math_dollars_block,
-                ) {
-                    Ok(v) => comrak_options.math_dollars_block = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_WIKILINKS_IGNORE_EMBEDS => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_WIKILINKS_IGNORE_EMBEDS => opt!(
+                &mut error,
+                comrak_options.wikilinks_ignore_embeds,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_WIKILINKS_IGNORE_EMBEDS,
                     "extension",
                     defaults.wikilinks_ignore_embeds,
-                ) {
-                    Ok(v) => comrak_options.wikilinks_ignore_embeds = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_OFM_CALLOUTS => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_OFM_CALLOUTS => opt!(
+                &mut error,
+                comrak_options.ofm_callouts,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_OFM_CALLOUTS,
                     "extension",
                     defaults.ofm_callouts,
-                ) {
-                    Ok(v) => comrak_options.ofm_callouts = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_OFM_COMMENTS => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_OFM_COMMENTS => opt!(
+                &mut error,
+                comrak_options.ofm_comments,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_OFM_COMMENTS,
                     "extension",
                     defaults.ofm_comments,
-                ) {
-                    Ok(v) => comrak_options.ofm_comments = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_OFM_BLOCK_IDS => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_OFM_BLOCK_IDS => opt!(
+                &mut error,
+                comrak_options.ofm_block_ids,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_OFM_BLOCK_IDS,
                     "extension",
                     defaults.ofm_block_ids,
-                ) {
-                    Ok(v) => comrak_options.ofm_block_ids = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_HEADER_ATTRIBUTES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_HEADER_ATTRIBUTES => opt!(
+                &mut error,
+                comrak_options.header_attributes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_HEADER_ATTRIBUTES,
                     "extension",
                     defaults.header_attributes,
-                ) {
-                    Ok(v) => comrak_options.header_attributes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_FENCED_CODE_ATTRIBUTES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_FENCED_CODE_ATTRIBUTES => opt!(
+                &mut error,
+                comrak_options.fenced_code_attributes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_FENCED_CODE_ATTRIBUTES,
                     "extension",
                     defaults.fenced_code_attributes,
-                ) {
-                    Ok(v) => comrak_options.fenced_code_attributes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_INLINE_CODE_ATTRIBUTES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_INLINE_CODE_ATTRIBUTES => opt!(
+                &mut error,
+                comrak_options.inline_code_attributes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_INLINE_CODE_ATTRIBUTES,
                     "extension",
                     defaults.inline_code_attributes,
-                ) {
-                    Ok(v) => comrak_options.inline_code_attributes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
-            EXTENSION_LINK_ATTRIBUTES => {
-                match validate_bool(
+                )
+            ),
+            EXTENSION_LINK_ATTRIBUTES => opt!(
+                &mut error,
+                comrak_options.link_attributes,
+                validate_bool(
                     ruby,
                     value,
                     EXTENSION_LINK_ATTRIBUTES,
                     "extension",
                     defaults.link_attributes,
-                ) {
-                    Ok(v) => comrak_options.link_attributes = v,
-                    Err(e) => {
-                        error = Some(e);
-                        return Ok(ForEach::Stop);
-                    }
-                }
-            }
+                )
+            ),
             _ => {}
         }
         Ok(ForEach::Continue)
