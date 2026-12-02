@@ -17,6 +17,11 @@ fn main() {
         // them, ahead of std's own `-lkernel32`, and mark the three imports undefined up
         // front so the linker pulls them from that archive even when the referencing
         // std code only arrives later in an rlib (i.e. in builds without LTO).
+        //
+        // Drop these flags once rb-sys ships images built on rake-compiler-dock >= 1.13:
+        // its xpack mingw-w64-gcc 12.4 toolchain (rake-compiler/rake-compiler-dock#204,
+        // mingw-w64 12.0) no longer lists these functions in libkernel32.a, and std then
+        // binds them to the right DLL on its own.
         println!("cargo:rustc-link-lib=synchronization");
         for symbol in ["WaitOnAddress", "WakeByAddressAll", "WakeByAddressSingle"] {
             println!("cargo:rustc-link-arg=-Wl,--undefined=__imp_{symbol}");
