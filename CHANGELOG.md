@@ -1,3 +1,15 @@
+## [3.0.1](https://github.com/gjtorikian/commonmarker/compare/v3.0.0...v3.0.1) (2026-12-11)
+
+### Bug Fixes
+
+* bind WaitOnAddress to its API-set DLL on windows-gnu ([#514](https://github.com/gjtorikian/commonmarker/pull/514))
+
+### Miscellaneous Chores
+
+* Bump comrak from 1.2.0 to 1.3.0 ([#515](https://github.com/gjtorikian/commonmarker/pull/515))
+* Bump amannn/action-semantic-pull-request from 6.1.2 to 6.1.4 ([#512](https://github.com/gjtorikian/commonmarker/pull/512))
+
+
 ## [3.0.0](https://github.com/gjtorikian/commonmarker/compare/v2.10.1...v3.0.0) (2026-11-29)
 
 ### ⚠ BREAKING CHANGES
