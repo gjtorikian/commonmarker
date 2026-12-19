@@ -111,7 +111,8 @@ impl CommonmarkerNode {
 
                 ComrakNodeValue::FootnoteDefinition(footnote_definition)
             }
-            "list" => {
+            // A list item holds the same list details as the list around it.
+            "list" | "item" => {
                 let kwargs = scan_args::get_kwargs::<
                     _,
                     (Symbol,),
@@ -175,7 +176,11 @@ impl CommonmarkerNode {
                 list.padding = padding.unwrap_or(0);
                 list.is_task_list = task_list.unwrap_or(false);
 
-                ComrakNodeValue::List(list)
+                if node_type.to_string() == "item" {
+                    ComrakNodeValue::Item(list)
+                } else {
+                    ComrakNodeValue::List(list)
+                }
             }
             "description_list" => ComrakNodeValue::DescriptionList,
             "description_item" => {
