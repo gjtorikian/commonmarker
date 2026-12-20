@@ -16,6 +16,8 @@ class NodeCreationTest < Minitest::Test
       [:footnote_definition, name: "footnote", total_references: 1],
       [:list, type: :bullet],
       [:list, type: :ordered, tight: true],
+      [:item],
+      [:item, type: :ordered, start: 3],
       [:description_list],
       [:description_item],
       [:description_term],
@@ -60,6 +62,29 @@ class NodeCreationTest < Minitest::Test
 
       assert_equal(type, node.type)
     end
+  end
+
+  def test_it_can_build_a_list_from_items
+    document = Commonmarker::Node.new(:document)
+    list = Commonmarker::Node.new(:list, type: :ordered, start: 3, tight: true)
+    ["one", "two"].each do |content|
+      paragraph = Commonmarker::Node.new(:paragraph)
+      paragraph.append_child(Commonmarker::Node.new(:text, content: content))
+      item = Commonmarker::Node.new(:item)
+      item.append_child(paragraph)
+      list.append_child(item)
+    end
+    document.append_child(list)
+
+    assert_equal("3. one\n4. two\n", document.to_commonmark)
+  end
+
+  def test_a_list_needs_a_type_and_an_item_does_not
+    error = assert_raises(ArgumentError) { Commonmarker::Node.new(:list) }
+
+    assert_equal("missing keyword: :type", error.message)
+    assert_equal(:item, Commonmarker::Node.new(:item).type)
+    assert_raises(ArgumentError) { Commonmarker::Node.new(:item, type: :bar) }
   end
 
   def test_errors_reported

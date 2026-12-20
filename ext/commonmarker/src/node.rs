@@ -111,11 +111,13 @@ impl CommonmarkerNode {
 
                 ComrakNodeValue::FootnoteDefinition(footnote_definition)
             }
-            "list" => {
+            // A list item holds the same list details as the list around it.
+            kind @ ("list" | "item") => {
                 let kwargs = scan_args::get_kwargs::<
                     _,
-                    (Symbol,),
+                    (),
                     (
+                        Option<Symbol>,
                         Option<usize>,
                         Option<usize>,
                         Option<usize>,
@@ -127,8 +129,9 @@ impl CommonmarkerNode {
                     (),
                 >(
                     args.keywords,
-                    &["type"],
+                    &[],
                     &[
+                        "type",
                         "marker_offset",
                         "padding",
                         "start",
@@ -139,11 +142,29 @@ impl CommonmarkerNode {
                     ],
                 )?;
 
-                let (list_type,) = kwargs.required;
-                let (marker_offset, padding, start, delimiter, bullet_char, tight, task_list) =
-                    kwargs.optional;
+                let (
+                    list_type,
+                    marker_offset,
+                    padding,
+                    start,
+                    delimiter,
+                    bullet_char,
+                    tight,
+                    task_list,
+                ) = kwargs.optional;
 
-                let commonmark_list_type = list_type.to_string();
+                // A list has to say which type it is. An item need not: when it
+                // is rendered, the list it is in decides.
+                let commonmark_list_type = match list_type {
+                    Some(list_type) => list_type.to_string(),
+                    None if kind == "item" => "bullet".to_string(),
+                    None => {
+                        return Err(magnus::Error::new(
+                            ruby.exception_arg_error(),
+                            "missing keyword: :type",
+                        ));
+                    }
+                };
 
                 if commonmark_list_type != "bullet" && commonmark_list_type != "ordered" {
                     return Err(magnus::Error::new(
@@ -175,7 +196,11 @@ impl CommonmarkerNode {
                 list.padding = padding.unwrap_or(0);
                 list.is_task_list = task_list.unwrap_or(false);
 
-                ComrakNodeValue::List(list)
+                if kind == "item" {
+                    ComrakNodeValue::Item(list)
+                } else {
+                    ComrakNodeValue::List(list)
+                }
             }
             "description_list" => ComrakNodeValue::DescriptionList,
             "description_item" => {
