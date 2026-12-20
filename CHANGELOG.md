@@ -1,3 +1,20 @@
+## [3.1.0](https://github.com/gjtorikian/commonmarker/compare/v3.0.1...v3.1.0) (2026-12-20)
+
+### Features
+
+* add leave_link_reference_definitions parse option ([#522](https://github.com/gjtorikian/commonmarker/pull/522))
+
+### Bug Fixes
+
+* raise when a misplaced node is rendered ([#519](https://github.com/gjtorikian/commonmarker/pull/519))
+* add item to Node.new ([#518](https://github.com/gjtorikian/commonmarker/pull/518))
+
+### Miscellaneous Chores
+
+* skip lint gems on Windows to speed up dependency resolution ([#520](https://github.com/gjtorikian/commonmarker/pull/520))
+* Bump comrak from 1.3.0 to 1.4.0 ([#517](https://github.com/gjtorikian/commonmarker/pull/517))
+
+
 ## [3.0.1](https://github.com/gjtorikian/commonmarker/compare/v3.0.0...v3.0.1) (2026-12-11)
 
 ### Bug Fixes
