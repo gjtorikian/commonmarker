@@ -19,6 +19,7 @@ const PARSE_DEFAULT_INFO_STRING: &str = "default_info_string";
 const PARSE_RELAXED_TASKLIST_MATCHING: &str = "relaxed_tasklist_matching";
 const PARSE_RELAXED_AUTOLINKS: &str = "relaxed_autolinks";
 const PARSE_LEAVE_FOOTNOTE_DEFINITIONS: &str = "leave_footnote_definitions";
+const PARSE_LEAVE_LINK_REFERENCE_DEFINITIONS: &str = "leave_link_reference_definitions";
 const PARSE_IGNORE_SETEXT: &str = "ignore_setext";
 const PARSE_SOURCEPOS_CHARS: &str = "sourcepos_chars";
 const PARSE_MAX_NESTING_DEPTH: &str = "max_nesting_depth";
@@ -429,6 +430,17 @@ fn iterate_parse_options_with_validation(
                     PARSE_LEAVE_FOOTNOTE_DEFINITIONS,
                     "parse",
                     defaults.leave_footnote_definitions,
+                )
+            ),
+            PARSE_LEAVE_LINK_REFERENCE_DEFINITIONS => opt!(
+                &mut error,
+                comrak_options.leave_link_reference_definitions,
+                validate_bool(
+                    ruby,
+                    value,
+                    PARSE_LEAVE_LINK_REFERENCE_DEFINITIONS,
+                    "parse",
+                    defaults.leave_link_reference_definitions,
                 )
             ),
             PARSE_SOURCEPOS_CHARS => opt!(
@@ -1122,6 +1134,10 @@ pub fn default_options_to_hash(ruby: &Ruby) -> Result<RHash, Error> {
     parse.aset(
         ruby.to_symbol(PARSE_LEAVE_FOOTNOTE_DEFINITIONS),
         DEFAULT_OPTIONS.parse.leave_footnote_definitions,
+    )?;
+    parse.aset(
+        ruby.to_symbol(PARSE_LEAVE_LINK_REFERENCE_DEFINITIONS),
+        DEFAULT_OPTIONS.parse.leave_link_reference_definitions,
     )?;
     parse.aset(
         ruby.to_symbol(PARSE_IGNORE_SETEXT),

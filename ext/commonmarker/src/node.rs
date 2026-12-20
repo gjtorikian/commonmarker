@@ -4,9 +4,9 @@ use comrak::nodes::{
     AlertType, Ast as ComrakAst, AstNode as ComrakAstNode, CalloutFold, ListDelimType, NodeAlert,
     NodeBlockId, NodeCallout, NodeCode, NodeCodeBlock, NodeComment, NodeCommentBlock,
     NodeDescriptionItem, NodeEmph, NodeFootnoteDefinition, NodeFootnoteReference, NodeHeading,
-    NodeHtmlBlock, NodeLink, NodeList, NodeMath, NodeMathBlock, NodeMultilineBlockQuote,
-    NodeShortCode, NodeStrikethrough, NodeStrong, NodeTable, NodeTableRow, NodeTaskItem,
-    NodeThematicBreak, NodeValue as ComrakNodeValue, NodeWikiLink, TableAlignment,
+    NodeHtmlBlock, NodeLink, NodeLinkReferenceDefinition, NodeList, NodeMath, NodeMathBlock,
+    NodeMultilineBlockQuote, NodeShortCode, NodeStrikethrough, NodeStrong, NodeTable, NodeTableRow,
+    NodeTaskItem, NodeThematicBreak, NodeValue as ComrakNodeValue, NodeWikiLink, TableAlignment,
 };
 use magnus::r_hash::ForEach;
 use magnus::value::ReprValue;
@@ -64,7 +64,16 @@ fn value_supports(value: &ComrakNodeValue, property: &str) -> Option<bool> {
                 | ComrakNodeValue::CommentInline(_)
                 | ComrakNodeValue::MultilineComment(_)
         ),
-        "url" | "title" => matches!(value, ComrakNodeValue::Link(_) | ComrakNodeValue::Image(_)),
+        "url" | "title" => matches!(
+            value,
+            ComrakNodeValue::Link(_)
+                | ComrakNodeValue::Image(_)
+                | ComrakNodeValue::LinkReferenceDefinition(_)
+        ),
+        "label" | "normalized_label" => {
+            matches!(value, ComrakNodeValue::LinkReferenceDefinition(_))
+        }
+        "reference" => matches!(value, ComrakNodeValue::Link(_) | ComrakNodeValue::Image(_)),
         "header_level" => matches!(value, ComrakNodeValue::Heading(_)),
         "list_type" | "list_start" | "list_tight" => matches!(value, ComrakNodeValue::List(_)),
         "fenced" | "fence_info" => matches!(value, ComrakNodeValue::CodeBlock(_)),
@@ -458,6 +467,22 @@ impl CommonmarkerNode {
                 // Note the title is used for the `title` attribute by the HTML formatter even for images;
                 // `alt` text is supplied in the image inline text.
                 ComrakNodeValue::Image(Box::new(NodeLink::new(url, title.unwrap_or_default())))
+            }
+            "link_reference_definition" => {
+                let kwargs = scan_args::get_kwargs::<_, (String, String), (Option<String>,), ()>(
+                    args.keywords,
+                    &["label", "url"],
+                    &["title"],
+                )?;
+
+                let (label, url) = kwargs.required;
+                let (title,) = kwargs.optional;
+
+                // The label links refer to the definition by, and the URL and
+                // title it gives them.
+                ComrakNodeValue::LinkReferenceDefinition(Box::new(
+                    NodeLinkReferenceDefinition::new(&label, url, title.unwrap_or_default()),
+                ))
             }
             "footnote_reference" => {
                 let kwargs = scan_args::get_kwargs::<_, (String,), (Option<u32>, Option<u32>), ()>(
@@ -859,9 +884,10 @@ impl CommonmarkerNode {
         match &node.data.value {
             ComrakNodeValue::Link(link) => Ok(link.url.to_string()),
             ComrakNodeValue::Image(image) => Ok(image.url.to_string()),
+            ComrakNodeValue::LinkReferenceDefinition(definition) => Ok(definition.url.to_string()),
             _ => Err(magnus::Error::new(
                 ruby.exception_type_error(),
-                "node is not an image or link node",
+                "node is not an image, link, or link reference definition node",
             )),
         }
     }
@@ -878,9 +904,13 @@ impl CommonmarkerNode {
                 image.url = new_url;
                 Ok(true)
             }
+            ComrakNodeValue::LinkReferenceDefinition(ref mut definition) => {
+                definition.url = new_url;
+                Ok(true)
+            }
             _ => Err(magnus::Error::new(
                 ruby.exception_type_error(),
-                "node is not an image or link node",
+                "node is not an image, link, or link reference definition node",
             )),
         }
     }
@@ -1005,9 +1035,12 @@ impl CommonmarkerNode {
         match &node.data.value {
             ComrakNodeValue::Link(link) => Ok(link.title.to_string()),
             ComrakNodeValue::Image(image) => Ok(image.title.to_string()),
+            ComrakNodeValue::LinkReferenceDefinition(definition) => {
+                Ok(definition.title.to_string())
+            }
             _ => Err(magnus::Error::new(
                 ruby.exception_type_error(),
-                "node is not an image or link node",
+                "node is not an image, link, or link reference definition node",
             )),
         }
     }
@@ -1024,9 +1057,79 @@ impl CommonmarkerNode {
                 image.title = new_title;
                 Ok(true)
             }
+            ComrakNodeValue::LinkReferenceDefinition(ref mut definition) => {
+                definition.title = new_title;
+                Ok(true)
+            }
+            _ => Err(magnus::Error::new(
+                ruby.exception_type_error(),
+                "node is not an image, link, or link reference definition node",
+            )),
+        }
+    }
+
+    /// The label of the link reference definition a link or image was resolved
+    /// through, case-folded as comrak matches it, or `nil` when the link or
+    /// image was written inline.
+    fn get_reference(ruby: &Ruby, rb_self: &Self) -> Result<Option<String>, magnus::Error> {
+        let node = rb_self.inner.borrow();
+
+        match &node.data.value {
+            ComrakNodeValue::Link(link) => Ok(link.reference.clone()),
+            ComrakNodeValue::Image(image) => Ok(image.reference.clone()),
             _ => Err(magnus::Error::new(
                 ruby.exception_type_error(),
                 "node is not an image or link node",
+            )),
+        }
+    }
+
+    fn get_label(ruby: &Ruby, rb_self: &Self) -> Result<String, magnus::Error> {
+        let node = rb_self.inner.borrow();
+
+        match &node.data.value {
+            ComrakNodeValue::LinkReferenceDefinition(definition) => {
+                Ok(definition.label.to_string())
+            }
+            _ => Err(magnus::Error::new(
+                ruby.exception_type_error(),
+                "node is not a link reference definition node",
+            )),
+        }
+    }
+
+    /// A link reference definition's label, case-folded as comrak matches it:
+    /// the form a link or image resolved through the definition reports as its
+    /// `reference`.
+    fn get_normalized_label(ruby: &Ruby, rb_self: &Self) -> Result<String, magnus::Error> {
+        let node = rb_self.inner.borrow();
+
+        match &node.data.value {
+            ComrakNodeValue::LinkReferenceDefinition(definition) => {
+                Ok(definition.normalized_label.to_string())
+            }
+            _ => Err(magnus::Error::new(
+                ruby.exception_type_error(),
+                "node is not a link reference definition node",
+            )),
+        }
+    }
+
+    fn set_label(ruby: &Ruby, rb_self: &Self, new_label: String) -> Result<bool, magnus::Error> {
+        let mut node = rb_self.inner.borrow_mut();
+
+        match node.data.value {
+            ComrakNodeValue::LinkReferenceDefinition(ref mut definition) => {
+                // The definition is made again, so that the case-folded label
+                // comrak keeps beside this one is worked out from the new label.
+                let url = std::mem::take(&mut definition.url);
+                let title = std::mem::take(&mut definition.title);
+                **definition = NodeLinkReferenceDefinition::new(&new_label, url, title);
+                Ok(true)
+            }
+            _ => Err(magnus::Error::new(
+                ruby.exception_type_error(),
+                "node is not a link reference definition node",
             )),
         }
     }
@@ -1600,6 +1703,13 @@ pub fn init(ruby: &Ruby, c_commonmarker: RClass) -> Result<(), magnus::Error> {
     c_node.define_method("url=", method!(CommonmarkerNode::set_url, 1))?;
     c_node.define_method("title", method!(CommonmarkerNode::get_title, 0))?;
     c_node.define_method("title=", method!(CommonmarkerNode::set_title, 1))?;
+    c_node.define_method("reference", method!(CommonmarkerNode::get_reference, 0))?;
+    c_node.define_method("label", method!(CommonmarkerNode::get_label, 0))?;
+    c_node.define_method("label=", method!(CommonmarkerNode::set_label, 1))?;
+    c_node.define_method(
+        "normalized_label",
+        method!(CommonmarkerNode::get_normalized_label, 0),
+    )?;
 
     c_node.define_method(
         "header_level",

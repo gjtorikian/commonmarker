@@ -467,6 +467,7 @@ class NodeTest < Minitest::Test
       literal: "literal",
       url: "https://example.com",
       title: "title",
+      label: "label",
       header_level: 3,
       list_type: :bullet,
       list_start: 1,
@@ -477,7 +478,7 @@ class NodeTest < Minitest::Test
     }.freeze
 
     def setup
-      @document = Commonmarker.parse(<<~MARKDOWN, options: { extension: { front_matter_delimiter: "---", math_dollars: true, alerts: true, table: true, tasklist: true, strikethrough: true, autolink: true, footnotes: true } })
+      @document = Commonmarker.parse(<<~MARKDOWN, options: { parse: { leave_link_reference_definitions: true }, extension: { front_matter_delimiter: "---", math_dollars: true, alerts: true, table: true, tasklist: true, strikethrough: true, autolink: true, footnotes: true } })
         ---
         title: front matter
         ---
@@ -508,6 +509,8 @@ class NodeTest < Minitest::Test
         <div>a block</div>
 
         ***
+
+        [ref]: https://example.com/ref "Ref"
 
         [^1]: The note.
       MARKDOWN

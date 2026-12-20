@@ -124,6 +124,7 @@ You can also modify the following attributes:
 
 - `url`
 - `title`
+- `label`
 - `header_level`
 - `list_type`
 - `list_start`
@@ -202,6 +203,39 @@ end
 
 Note that a `:frontmatter` node's literal includes its delimiters and trailing newlines, so anything you assign must include them too.
 
+### Link reference definitions
+
+The parser normally removes [link reference definitions](https://spec.commonmark.org/0.31.2/#link-reference-definitions) once it has used them to resolve links. With the `leave_link_reference_definitions` parse option they stay in the tree as `:link_reference_definition` nodes, each with a `label`, `url`, `title` and source position:
+
+```ruby
+doc = Commonmarker.parse("[comrak]: https://comrak.ee 'Comrak'\n\nSee [comrak].", options: {
+  parse: { leave_link_reference_definitions: true }
+})
+
+definition = doc.first_child
+definition.type  # => :link_reference_definition
+definition.label # => "comrak"
+definition.url   # => "https://comrak.ee"
+definition.title # => "Comrak"
+```
+
+Definitions are left out of HTML, and `to_commonmark` writes them back. Links are resolved while the document is parsed, so changing a definition afterwards does not change the links that used it.
+
+A `:link` or `:image` node that was resolved through a definition reports that definition's label as `reference`, whether or not the option is on. The label is case-folded, as the parser matches it, and `reference` is `nil` for a link or image written inline. A definition reports the same case-folded form as `normalized_label`, so the two can be compared:
+
+```ruby
+doc = Commonmarker.parse("[Comrak]: https://comrak.ee\n\nSee [the site][COMRAK] or [GitHub](https://github.com).", options: {
+  parse: { leave_link_reference_definitions: true }
+})
+
+definition = doc.first_child
+definition.label            # => "Comrak"
+definition.normalized_label # => "comrak"
+
+doc.walk.select { |node| node.type == :link }.map(&:reference)
+# => ["comrak", nil]
+```
+
 ### Node attributes
 
 With any of the `*_attributes` extensions enabled, comrak parses Pandoc-style attribute blocks such as `{#intro .big data-x=1}` off the end of headings, fenced code blocks, inline code, links and images. `attributes` reads them as a Hash of `id`, `classes` and `pairs`, or `nil` when a node has none; `attributes=` replaces them, and accepts `nil` to clear them:
@@ -241,18 +275,19 @@ Note that there is a distinction in comrak for "parse" options and "render" opti
 
 ### Parse options
 
-| Name                         | Description                                                                                                                                                     | Default |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `smart`                      | Punctuation (quotes, full-stops and hyphens) are converted into 'smart' punctuation.                                                                            | `false` |
-| `default_info_string`        | The default info string for fenced code blocks.                                                                                                                 | `nil`   |
-| `relaxed_tasklist_matching`  | Enables relaxing of the tasklist extension matching, allowing any non-space to be used for the "checked" state instead of only `x` and `X`.                     | `false` |
-| `relaxed_autolinks`          | Enable relaxing of the autolink extension parsing, allowing links to be recognized when in brackets, as well as permitting any url scheme.                      | `false` |
-| `leave_footnote_definitions` | Allow footnote definitions to remain in their original positions instead of being moved to the document's end (only affects AST)                                | `false` |
-| `ignore_setext`              | Ignores setext-style headings.                                                                                                                                  | `false` |
-| `sourcepos_chars`            | Use character-based column tracking in source positions instead of byte-based. Relevant for multi-byte UTF-8 documents with `sourcepos`.                        | `false` |
-| `max_nesting_depth`          | The deepest a node may nest below the document. Deeper documents raise `Commonmarker::NestingDepthExceededError` instead of being parsed.                       | `1000`  |
-| `tasklist_in_table`          | Allows a task list item to be the sole content of a table cell. Needs the `table` and `tasklist` extensions.                                                    | `false` |
-| `escaped_char_spans`         | Keeps [escaped characters](https://spec.commonmark.org/0.31.2/#backslash-escapes) as `escaped` nodes in the AST. Implied by the render option of the same name. | `false` |
+| Name                               | Description                                                                                                                                                     | Default |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `smart`                            | Punctuation (quotes, full-stops and hyphens) are converted into 'smart' punctuation.                                                                            | `false` |
+| `default_info_string`              | The default info string for fenced code blocks.                                                                                                                 | `nil`   |
+| `relaxed_tasklist_matching`        | Enables relaxing of the tasklist extension matching, allowing any non-space to be used for the "checked" state instead of only `x` and `X`.                     | `false` |
+| `relaxed_autolinks`                | Enable relaxing of the autolink extension parsing, allowing links to be recognized when in brackets, as well as permitting any url scheme.                      | `false` |
+| `leave_footnote_definitions`       | Allow footnote definitions to remain in their original positions instead of being moved to the document's end (only affects AST)                                | `false` |
+| `leave_link_reference_definitions` | Keeps link reference definitions in the AST as `link_reference_definition` nodes instead of removing them. HTML output is unchanged.                            | `false` |
+| `ignore_setext`                    | Ignores setext-style headings.                                                                                                                                  | `false` |
+| `sourcepos_chars`                  | Use character-based column tracking in source positions instead of byte-based. Relevant for multi-byte UTF-8 documents with `sourcepos`.                        | `false` |
+| `max_nesting_depth`                | The deepest a node may nest below the document. Deeper documents raise `Commonmarker::NestingDepthExceededError` instead of being parsed.                       | `1000`  |
+| `tasklist_in_table`                | Allows a task list item to be the sole content of a table cell. Needs the `table` and `tasklist` extensions.                                                    | `false` |
+| `escaped_char_spans`               | Keeps [escaped characters](https://spec.commonmark.org/0.31.2/#backslash-escapes) as `escaped` nodes in the AST. Implied by the render option of the same name. | `false` |
 
 ### Render options
 

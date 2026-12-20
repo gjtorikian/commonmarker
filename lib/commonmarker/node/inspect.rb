@@ -19,6 +19,7 @@ class Commonmarker
           attrs = [
             :source_position,
             :string_content,
+            :label,
             :url,
             :title,
             :header_level,
