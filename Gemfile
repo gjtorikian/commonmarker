@@ -18,7 +18,9 @@ group :test do
 end
 
 group :lint do
-  gem "rubocop-standard"
+  # rubocop-sorbet pulls in sorbet-static, which has no Windows build; resolving
+  # around it costs Bundler 15+ minutes there. Lint only runs on Linux anyway.
+  gem "rubocop-standard", platforms: :ruby
 end
 
 group :benchmark do
