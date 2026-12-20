@@ -14,6 +14,7 @@ use plugins::{comrak_plugins, format_plugins};
 
 mod nesting;
 mod options;
+mod placement;
 mod plugins;
 mod rctree;
 mod utils;

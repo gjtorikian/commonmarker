@@ -1469,6 +1469,7 @@ impl CommonmarkerNode {
         let comrak_root_node = self.to_comrak_node(&arena);
 
         crate::nesting::check(ruby, comrak_root_node, options.max_nesting_depth)?;
+        crate::placement::check_html(ruby, comrak_root_node)?;
 
         let mut output = String::new();
         comrak::format_html_with_plugins(comrak_root_node, &options.comrak, &mut output, plugins)
@@ -1493,6 +1494,7 @@ impl CommonmarkerNode {
         let comrak_root_node = self.to_comrak_node(&arena);
 
         crate::nesting::check(ruby, comrak_root_node, options.max_nesting_depth)?;
+        crate::placement::check_commonmark(ruby, comrak_root_node, options.comrak.extension.table)?;
 
         let mut output = String::new();
         comrak::format_commonmark_with_plugins(
