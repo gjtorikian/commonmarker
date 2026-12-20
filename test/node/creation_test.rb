@@ -41,6 +41,7 @@ class NodeCreationTest < Minitest::Test
       [:superscript],
       [:link, url: "www.yetto.app/billy.png"],
       [:image, url: "www.yetto.app/billy.png"],
+      [:link_reference_definition, label: "billy", url: "www.yetto.app/billy.png"],
       [:footnote_reference, name: "^1"],
       [:shortcode, code: "troll"],
       [:math, dollar_math: true, display_math: false, literal: "$a+b=2$"],
